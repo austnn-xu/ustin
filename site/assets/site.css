@@ -55,9 +55,7 @@
     --ink: #F2EEE6;
     --ink-soft: #B3BAC1;
     --line: #05080B;
-    --sky: #1D3F63;
-    --sky-deep: #142D47;
-    --on-sky: #F2EEE6;
+    /* The sky stays daytime blue in dark mode: the hero is a drawing, and the town is always sunny. */
     --ground: #0D1115;
     color-scheme: dark;
   }
@@ -193,7 +191,6 @@ p { margin: 0; text-wrap: pretty; }
 .cloud-b { width: min(19vw, 250px); top: 11%; right: 6%; }
 .cloud-c { width: min(12vw, 160px); top: 38%; right: 3%; opacity: 0.75; }
 @media (max-width: 700px) { .cloud-a { width: 46vw; top: 74px; left: -14vw; } .cloud-b { width: 34vw; top: 96px; right: -8vw; } .cloud-c { display: none; } }
-@media (prefers-color-scheme: dark) { .cloud { opacity: 0.35; } }
 @media (prefers-reduced-motion: no-preference) {
   /* The one ambient loop on the page: clouds drift, very slowly. */
   .cloud-a { animation: drift 46s ease-in-out infinite alternate; }
