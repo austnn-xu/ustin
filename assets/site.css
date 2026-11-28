@@ -168,7 +168,7 @@ p { margin: 0; text-wrap: pretty; }
   padding: 6px 16px 6px 8px; border-radius: 999px; background: var(--paper);
   font: 800 1.25rem/1 var(--display); letter-spacing: -0.02em; text-decoration: none; color: var(--ink);
 }
-.nav-logo svg { width: 38px; height: 30px; }
+.nav-logo svg { width: 34px; height: 37px; }
 .nav-links { display: flex; gap: 8px; }
 @media (max-width: 860px) { .nav-links { display: none; } }
 
