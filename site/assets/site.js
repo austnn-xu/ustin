@@ -34,7 +34,7 @@
      second. No library: this is the whole of it. Touch keeps the phone's own scrolling, and anything that isn't the
      wheel (keyboard, scrollbar, find-in-page, history) stays native and the glide simply picks up from wherever it
      lands. Off entirely for people who ask for reduced motion. */
-  var GLIDE = 3.4;        // higher = snappier. 3.4 settles in roughly a second; 6 feels like a normal smooth scroll.
+  var GLIDE = 2.6;        // higher = snappier. 2.6 settles in about a second and a half; 6 feels like a normal smooth scroll.
   var WHEEL_STEP = 1;     // 1 = the page travels exactly as far as the wheel says; below 1 = shorter, slower trips.
   (function () {
     if (reduceMotion || !window.requestAnimationFrame) return;
