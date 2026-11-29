@@ -29,6 +29,78 @@
     return;
   }
 
+  /* ---------------------------------------------------------------- slow, smooth scrolling
+     The wheel doesn't jump the page; it moves a target, and the page glides after it, easing out over about a
+     second. No library: this is the whole of it. Touch keeps the phone's own scrolling, and anything that isn't the
+     wheel (keyboard, scrollbar, find-in-page, history) stays native and the glide simply picks up from wherever it
+     lands. Off entirely for people who ask for reduced motion. */
+  var GLIDE = 2.6;        // higher = snappier. 2.6 settles in about a second and a half; 6 feels like a normal smooth scroll.
+  var WHEEL_STEP = 1;     // 1 = the page travels exactly as far as the wheel says; below 1 = shorter, slower trips.
+  (function () {
+    if (reduceMotion || !window.requestAnimationFrame) return;
+    var current = window.scrollY, target = current, lastSet = current, last = 0, running = false;
+    var limit = function () { return Math.max(0, root.scrollHeight - window.innerHeight); };
+    var clamp = function (v) { return Math.min(limit(), Math.max(0, v)); };
+    var put = function (y) {
+      // Our own jumps must be instant even though the stylesheet smooths native ones, or the two would fight.
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      root.style.scrollBehavior = '';
+      lastSet = window.scrollY;
+    };
+    var frame = function (now) {
+      var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      current += (target - current) * (1 - Math.exp(-GLIDE * dt)); // the same glide at 60 Hz or 144 Hz
+      if (Math.abs(target - current) < 0.4) { current = target; running = false; }
+      put(current);
+      if (running) window.requestAnimationFrame(frame);
+    };
+    var go = function (y) {
+      target = clamp(y);
+      if (!running) { running = true; last = performance.now(); window.requestAnimationFrame(frame); }
+    };
+    var canScrollInside = function (el, dy) {
+      // A scrolling panel under the pointer keeps its own wheel until it hits its end.
+      for (; el && el !== document.body && el !== root; el = el.parentElement) {
+        var o = window.getComputedStyle(el).overflowY;
+        if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+          if (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+        }
+      }
+      return false;
+    };
+    window.addEventListener('wheel', function (e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // pinch-zoom, sideways
+      if (document.querySelector('dialog[open]') || canScrollInside(e.target, e.deltaY)) return;
+      var dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
+      e.preventDefault();
+      go((running ? target : window.scrollY) + dy * WHEEL_STEP);
+    }, { passive: false });
+    window.addEventListener('scroll', function () {
+      // Moved by something other than us (keyboard, scrollbar, a link, back button): stop gliding and carry on from here.
+      if (Math.abs(window.scrollY - lastSet) > 2) { current = target = window.scrollY; lastSet = current; running = false; }
+    }, { passive: true });
+    document.addEventListener('click', function (e) {
+      // Links to a place on this page glide there too, at the same unhurried pace.
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var id = decodeURIComponent(a.getAttribute('href').slice(1));
+      var dest = id ? document.getElementById(id) : document.body;
+      if (!dest) return;
+      e.preventDefault();
+      var pad = parseFloat(window.getComputedStyle(root).scrollPaddingTop) || 0;
+      if (!running) current = target = window.scrollY;
+      go(id ? dest.getBoundingClientRect().top + window.scrollY - pad : 0);
+      if (id && window.history && history.pushState) history.pushState(null, '', '#' + id);
+      // Keep keyboard users oriented: focus lands on the destination, as it does with a plain link.
+      var had = dest.hasAttribute('tabindex');
+      if (!had && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(dest.tagName)) dest.setAttribute('tabindex', '-1');
+      dest.focus({ preventScroll: true });
+      if (!had) dest.addEventListener('blur', function () { dest.removeAttribute('tabindex'); }, { once: true });
+    });
+  })();
+
   /* ---------------------------------------------------------------- nav: gets a paper backing once you scroll */
   var nav = document.querySelector('[data-nav]');
   if (nav) {
