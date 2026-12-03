@@ -187,15 +187,17 @@ p { margin: 0; text-wrap: pretty; }
 .hero .lede { margin: 1.1rem auto 0; max-width: 34em; font-size: var(--step-1); line-height: 1.45; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 2rem; }
 .cloud { position: absolute; z-index: 1; height: auto; pointer-events: none; }
-.cloud-a { width: min(26vw, 340px); top: 16%; left: 3%; }
-.cloud-b { width: min(19vw, 250px); top: 11%; right: 6%; }
-.cloud-c { width: min(12vw, 160px); top: 38%; right: 3%; opacity: 0.75; }
-@media (max-width: 700px) { .cloud-a { width: 46vw; top: 74px; left: -14vw; } .cloud-b { width: 34vw; top: 96px; right: -8vw; } .cloud-c { display: none; } }
+.cloud-a { width: min(27vw, 360px); top: 15%; left: 2%; }
+.cloud-b { width: min(22vw, 300px); top: 10%; right: 5%; }
+.cloud-c { width: min(12vw, 160px); top: 37%; right: 2%; opacity: 0.85; }
+.cloud-d { width: min(11vw, 150px); top: 7%; left: 30%; opacity: 0.55; }
+@media (max-width: 700px) { .cloud-a { width: 46vw; top: 74px; left: -14vw; } .cloud-b { width: 38vw; top: 96px; right: -8vw; } .cloud-c, .cloud-d { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* The one ambient loop on the page: clouds drift, very slowly. */
+  /* The one ambient loop on the page: clouds drift, very slowly, each at its own pace. */
   .cloud-a { animation: drift 46s ease-in-out infinite alternate; }
   .cloud-b { animation: drift 38s ease-in-out -12s infinite alternate-reverse; }
   .cloud-c { animation: drift 54s ease-in-out -30s infinite alternate; }
+  .cloud-d { animation: drift 70s ease-in-out -20s infinite alternate-reverse; }
 }
 @keyframes drift { from { transform: translateX(-3vw); } to { transform: translateX(4vw); } }
 .meadow {
@@ -402,8 +404,38 @@ section { scroll-margin-top: 80px; }
 .dot-hat { background: var(--sun); } .dot-eyes { background: var(--skylight); } .dot-neck { background: var(--peach); } .dot-paint { background: var(--mint); }
 
 /* ------------------------------------------------------------------ honest numbers */
-.honest { margin-top: clamp(100px, 14vw, 190px); background: #26323B; color: #F2EEE6; padding: clamp(64px, 9vw, 120px) 0; }
-@media (prefers-color-scheme: dark) { .honest { background: #0E1216; } }
+.honest { --panel: #26323B; margin-top: clamp(100px, 14vw, 190px); background: var(--panel); color: #F2EEE6; padding: clamp(64px, 9vw, 120px) 0; }
+@media (prefers-color-scheme: dark) { .honest { --panel: #0E1216; } }
+
+/* Expanding panel: it arrives as an inset, rounded card and grows to fill the screen as you
+   scroll. On screens tall enough to hold it, the panel pins in place while it grows. site.js sets
+   --ex (0 = card, 1 = full bleed); without it the panel is simply full bleed, as it is for people
+   who ask for reduced motion. */
+.js [data-expand] {
+  --ex-x: calc((1 - var(--ex, 1)) * min(13vw, 190px));
+  --ex-y: calc((1 - var(--ex, 1)) * min(7vh, 64px));
+  padding: 0; background: none;
+}
+.js .expand-pin { position: relative; isolation: isolate; padding: clamp(64px, 9vw, 120px) 0; }
+.js .expand-pin::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--panel);
+  clip-path: inset(var(--ex-y) var(--ex-x) round calc((1 - var(--ex, 1)) * 56px));
+}
+.js .expand-pin > * {
+  /* The contents ride along: smaller and a little lower while the card is small. */
+  transform: translateY(calc((1 - var(--ex, 1)) * 40px)) scale(calc(1 - (1 - var(--ex, 1)) * 0.14));
+  opacity: calc(0.4 + var(--ex, 1) * 0.6);
+}
+@media (max-width: 860px) { .js [data-expand] { --ex-x: calc((1 - var(--ex, 1)) * 5vw); } }
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  /* Room to scroll while the panel holds still; site.js lifts the pin when the panel is taller than the screen. */
+  .js [data-expand]::after { content: ""; display: block; height: 70vh; }
+  .js .expand-pin {
+    position: sticky; top: 0; min-height: 100vh; padding: 92px 0 36px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+}
+
 .honest-inner {
   width: min(var(--max), calc(100% - 2 * var(--gutter))); margin: 0 auto;
   display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 72px);
@@ -592,7 +624,8 @@ section { scroll-margin-top: 80px; }
 
 /* ------------------------------------------------------------------ print: a plain document */
 @media print {
-  body::before, .nav, .consent, .cookie-dialog, .meadow, .cloud, .hero-tin, .actions, .tabs, .chips, .route-card .road, .how-track { display: none !important; }
+  [data-expand]::after { display: none !important; } .expand-pin { position: static !important; height: auto !important; } .expand-pin > * { transform: none !important; opacity: 1 !important; }
+  .expand-pin::before, body::before, .nav, .consent, .cookie-dialog, .meadow, .cloud, .hero-tin, .actions, .tabs, .chips, .route-card .road, .how-track { display: none !important; }
   .hero, .doc-hero, .honest, .footer { background: none !important; color: #000 !important; min-height: 0; padding-top: 0; }
   .honest h2, .bench figcaption, .wordmark, .honest-copy p, .privacy-note h3, .privacy-note p { color: #000 !important; }
   .card, .feature, details { box-shadow: none !important; }

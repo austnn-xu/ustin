@@ -197,6 +197,40 @@
     }).catch(function () { /* the road just stays empty */ });
   }
 
+  /* ---------------------------------------------------------------- expanding panels: a card that grows to fill the screen */
+  var panels = [].slice.call(document.querySelectorAll('[data-expand]'));
+  if (panels.length && !reduceMotion && window.requestAnimationFrame) {
+    var exQueued = false;
+    var exUpdate = function () {
+      exQueued = false;
+      var vh = window.innerHeight;
+      panels.forEach(function (el) {
+        var top = el.getBoundingClientRect().top;
+        var pin = el.querySelector('.expand-pin');
+        var t;
+        if (pin && window.getComputedStyle(pin).position === 'sticky') {
+          // Pinned. A panel taller than the screen pins with its bottom edge on the screen's, so all of it is seen.
+          var stick = Math.min(0, vh - pin.offsetHeight);
+          pin.style.top = stick + 'px';
+          var runway = Math.max(1, el.offsetHeight - pin.offsetHeight);
+          // Start as the card rises into the lower half; finish most of the way through the hold.
+          t = (vh * 0.6 - top) / (vh * 0.6 - stick + runway * 0.7);
+        } else {
+          if (pin) pin.style.top = '';
+          // Not pinned: grow while the panel's top edge travels from the bottom of the screen to near the top.
+          t = (vh - top) / (vh * 0.9);
+        }
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        el.style.setProperty('--ex', eased.toFixed(4));
+      });
+    };
+    var exQueue = function () { if (!exQueued) { exQueued = true; window.requestAnimationFrame(exUpdate); } };
+    window.addEventListener('scroll', exQueue, { passive: true });
+    window.addEventListener('resize', exQueue);
+    exUpdate();
+  }
+
   /* ---------------------------------------------------------------- how it works: the cup comes apart as you scroll */
   var how = document.querySelector('[data-how]');
   if (how) {
